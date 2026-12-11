@@ -30,6 +30,8 @@ export function errorMessage(error: unknown, fallback = "Something went wrong.")
     const first = e.details?.[0];
     return first ? `${e.message} (${first.path}: ${first.message})` : e.message;
   }
+  // fetch() rejects, or the /api proxy returns a bare 500, when the API is down.
+  if (error instanceof TypeError) return "Can't reach the Shipyard API. It may be starting up; try again in a minute.";
   if (error instanceof Error) return error.message;
   return fallback;
 }

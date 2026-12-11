@@ -29,7 +29,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const pathname = usePathname();
   const meta = session?.user.user_metadata as { user_name?: string; avatar_url?: string } | undefined;
-  const name = meta?.user_name ?? session?.user.email ?? "Account";
+  // The API's view of the user (GET /me); creates the user row on first visit.
+  const { data: me } = usePoll(async () => {
+    const { data, error } = await api.GET("/me");
+    if (error) throw error;
+    return data;
+  });
+  const name = me?.githubLogin ?? meta?.user_name ?? session?.user.email ?? "Account";
 
   return (
     <div className="shell">
@@ -59,7 +65,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="menu-pop">
               <div className="menu-head">
                 <strong>{name}</strong>
-                {session?.user.email && <span className="muted small">{session.user.email}</span>}
+                {(me?.email ?? session?.user.email) && (
+                  <span className="muted small">{me?.email ?? session?.user.email}</span>
+                )}
               </div>
               <button className="menu-item" onClick={() => void signOut()}>
                 Sign out
