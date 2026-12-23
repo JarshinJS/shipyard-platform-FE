@@ -1,0 +1,32 @@
+/* New project and import (/new). Variables and shared classes are in globals.css. */
+.np { max-width: 680px; margin: 0 auto; }
+.np-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.np-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 16px; padding: 4px; min-width: 0;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.np-option { position: relative; display: grid; cursor: pointer; }
+/* Two classes: the global input rules come later in the cascade. */
+.np-switch .np-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.np-option span { display: grid; place-items: center; padding: 6px 10px; border-radius: var(--radius-sm); text-align: center; color: var(--muted); font-weight: 500; }
+.np-option input:checked + span { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
+.np-option input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+.np-intro { margin-bottom: 12px; }
+.np .np-search { margin-bottom: 12px; }
+.np-repo {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px;
+  width: 100%; padding: 12px 16px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.np-repo:hover { background: var(--surface-2); }
+/* Inset, because .rows clips overflow. */
+.np-repo:focus-visible { outline-offset: -3px; }
+.np-repo-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+
+.np-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.np-chosen { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.np-chosen h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.np-check { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; cursor: pointer; }
+.np .np-check input { flex: none; margin: 2px 0 0; }
+.np .advanced .grid-2 > .field { min-width: 0; align-content: start; }

@@ -1,0 +1,45 @@
+/* Shell, projects list, status, account and error pages. Variables and shared classes are in globals.css. */
+
+/* globals.css imports this file first, so overrides of its classes need two classes to win. */
+.sys-skip { position: absolute; left: 8px; top: -100px; z-index: 20; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.sys-skip:focus { top: 8px; }
+.page.sys-main:focus { outline: none; }
+.sys-waking { padding: 6px 16px; text-align: center; font-size: 12.5px; background: color-mix(in srgb, var(--building) 12%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--building) 35%, transparent); }
+.health.sys-health { padding: 6px 4px; border-radius: var(--radius-sm); }
+.health.sys-health:hover { color: var(--text); }
+.health.sys-health .health-label + .dot { margin-left: 8px; }
+.dot.sys-dot-warn { background: var(--building); }
+.sys-avatar-btn { display: block; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; color: inherit; font: inherit; }
+.menu.sys-menu .menu-item:focus-visible { outline: 3px solid var(--focus); }
+@media (max-width: 760px) {
+  .health.sys-health .health-label { display: none; }
+  .health.sys-health .health-label + .dot { margin-left: 0; }
+}
+@media (max-width: 420px) {
+  .topbar.sys-topbar { gap: 8px; padding: 0 12px; }
+  .topbar.sys-topbar .topnav a { padding: 6px; }
+  .topbar.sys-topbar .topbar-right { gap: 8px; }
+}
+
+.card-foot.sys-card-foot { gap: 10px; flex-wrap: wrap; }
+.sys-card-foot > * { min-width: 0; }
+
+.sys-check { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sys-services { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.sys-service-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+.sys-service-head h2 { margin: 0; }
+.sys-fix { margin-top: 10px; }
+.sys-fix code { overflow-wrap: anywhere; }
+.sys-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.sys-account { display: grid; gap: 20px; max-width: 640px; }
+.sys-account-head { display: flex; align-items: center; gap: 14px; min-width: 0; overflow-wrap: anywhere; }
+.avatar.sys-avatar-lg { width: 56px; height: 56px; font-size: 22px; flex: none; }
+.sys-facts { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px 16px; margin: 0; }
+.sys-facts dt { color: var(--muted); }
+.sys-facts dd { margin: 0; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 480px) { .sys-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; } .sys-facts dd { margin-bottom: 10px; } }
+
+.sys-fallback { padding: 24px; }
+.sys-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sys-actions .btn { margin-top: 8px; }

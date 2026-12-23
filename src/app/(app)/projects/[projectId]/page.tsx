@@ -1,175 +1,112 @@
 "use client";
 
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { DeploymentRow } from "@/components/deployment-row";
-import { StatusBadge } from "@/components/status";
-import { EmptyState, ErrorBanner, Modal, Skeleton } from "@/components/ui";
-import { api, errorMessage, isTerminal, type Project } from "@/lib/api/client";
-import { repoLabel, timeAgo } from "@/lib/format";
-import { usePoll } from "@/lib/use-poll";
+import { useId, useLayoutEffect, useState } from "react";
+import { DeployButton } from "@/components/deploy-button";
+import { DeploymentRow, triggerLabel } from "@/components/deployment-row";
+import { ProductionCard } from "@/components/production-card";
+import { DEPLOYMENT_LIMIT, useProjectDeployments } from "@/components/production-data";
+import { useProject } from "@/components/project-context";
+import { PromoteButton } from "@/components/promote-button";
+import { EmptyState, ErrorBanner, Skeleton } from "@/components/ui";
+import { WorkerOfflineNotice } from "@/components/worker-status";
+import { errorMessage, isTerminal, type DeploymentStatus } from "@/lib/api/client";
+
+const groups: { key: string; label: string; match: (s: DeploymentStatus) => boolean }[] = [
+  { key: "all", label: "All", match: () => true },
+  { key: "ready", label: "Ready", match: (s) => s === "ready" },
+  { key: "progress", label: "In progress", match: (s) => !isTerminal(s) },
+  { key: "failed", label: "Failed / canceled", match: (s) => s === "failed" || s === "canceled" },
+];
 
 export default function ProjectPage() {
-  const { projectId } = useParams<{ projectId: string }>();
-  const params = { params: { path: { projectId } } };
+  const { project: p } = useProject();
+  const { data, error, reload } = useProjectDeployments(p.id);
+  const [group, setGroup] = useState("all");
+  const [trigger, setTrigger] = useState("");
+  const [branch, setBranch] = useState("");
+  const [promoted, setPromoted] = useState<string | null>(null);
+  useLayoutEffect(() => () => setPromoted(null), []);
+  const triggerId = useId();
+  const branchId = useId();
 
-  const project = usePoll(async () => {
-    const { data, error } = await api.GET("/projects/{projectId}", params);
-    if (error) throw error;
-    return data;
-  });
-  const deployments = usePoll(
-    async () => {
-      const { data, error } = await api.GET("/projects/{projectId}/deployments", params);
-      if (error) throw error;
-      return [...data.items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    },
-    { intervalMs: 3000, shouldPoll: (items) => items.some((d) => !isTerminal(d.status)) },
-  );
-
-  if (project.error) {
-    return (
-      <>
-        <Breadcrumb />
-        <ErrorBanner message={errorMessage(project.error, "Could not load this project.")} onRetry={() => void project.reload()} />
-      </>
+  if (!data)
+    return error ? (
+      <ErrorBanner message={errorMessage(error, "Could not load deployments.")} onRetry={() => void reload()} />
+    ) : (
+      <Skeleton rows={4} />
     );
-  }
-  if (!project.data) return <><Breadcrumb /><Skeleton rows={4} /></>;
 
-  const p = project.data;
-  const items = deployments.data ?? [];
-  const latest = items[0];
-  const lastReady = items.find((d) => d.status === "ready");
+  const items = data.deployments;
+  const productionId = data.aliases.find((a) => a.kind === "production")?.deploymentId;
+  const branches = [...new Set(items.flatMap((d) => (d.branch ? [d.branch] : [])))].sort();
+  const match = groups.find((g) => g.key === group)?.match ?? (() => true);
+  const shown = items.filter((d) => match(d.status) && (!trigger || d.trigger === trigger) && (!branch || d.branch === branch));
 
   return (
     <>
-      <Breadcrumb name={p.name} />
-      <div className="page-head">
-        <div>
-          <h1>{p.name}</h1>
-          {p.repoUrl ? (
-            <a className="muted mono small link" href={p.repoUrl} target="_blank" rel="noreferrer">
-              {repoLabel(p.repoUrl)} ↗
-            </a>
-          ) : (
-            <span className="muted small">No repository connected</span>
-          )}
-        </div>
-        <DeployButton project={p} onDeployed={() => void deployments.reload()} />
-      </div>
-
-      <section className="summary">
-        <div className="summary-item">
-          <span className="label">Latest deployment</span>
-          {latest ? (
-            <Link href={`/deployments/${latest.id}`} className="summary-value">
-              <StatusBadge status={latest.status} /> <span className="muted small">{timeAgo(latest.createdAt)}</span>
-            </Link>
-          ) : (
-            <span className="summary-value muted">None yet</span>
-          )}
-        </div>
-        <div className="summary-item">
-          <span className="label">Last ready</span>
-          <span className="summary-value">
-            {lastReady ? <Link className="link" href={`/deployments/${lastReady.id}`}>{timeAgo(lastReady.finishedAt ?? lastReady.createdAt)}</Link> : <span className="muted">—</span>}
-          </span>
-        </div>
-        <div className="summary-item">
-          <span className="label">Branch</span>
-          <span className="summary-value mono">⎇ {p.defaultBranch}</span>
-        </div>
-      </section>
+      {error ? <ErrorBanner message={errorMessage(error, "Could not refresh deployments.")} onRetry={() => void reload()} /> : null}
+      {items.some((d) => d.status === "queued") && <WorkerOfflineNotice />}
+      <ProductionCard project={p} data={data} onChanged={() => void reload()} />
 
       <section className="section">
         <h2>Deployments</h2>
-        {deployments.error ? (
-          <ErrorBanner message={errorMessage(deployments.error, "Could not load deployments.")} onRetry={() => void deployments.reload()} />
-        ) : deployments.loading ? (
-          <Skeleton rows={3} />
-        ) : items.length === 0 ? (
-          <EmptyState title="No deployments yet" action={<DeployButton project={p} onDeployed={() => void deployments.reload()} />}>
+        <p className="small project-done" aria-live="polite">{promoted}</p>
+        {items.length === 0 ? (
+          <EmptyState title="No deployments yet" action={<DeployButton project={p} onDeployed={() => void reload()} />}>
             Queue your first build. A connected worker picks it up within seconds.
           </EmptyState>
         ) : (
-          <ul className="rows">{items.map((d) => <DeploymentRow key={d.id} d={d} />)}</ul>
+          <>
+            <div className="project-filters">
+              <div className="project-segments" role="group" aria-label="Status">
+                {groups.map((g) => (
+                  <button key={g.key} type="button" className={`btn btn-sm ${group === g.key ? "project-segment-on" : "btn-ghost"}`} aria-pressed={group === g.key} onClick={() => setGroup(g.key)}>
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+              <label className="project-filter" htmlFor={triggerId}>
+                <span className="label">Trigger</span>
+                <select id={triggerId} value={trigger} onChange={(e) => setTrigger(e.target.value)}>
+                  <option value="">Any</option>
+                  {Object.entries(triggerLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className="project-filter" htmlFor={branchId}>
+                <span className="label">Branch</span>
+                <select id={branchId} value={branch} onChange={(e) => setBranch(e.target.value)}>
+                  <option value="">Any</option>
+                  {branch && !branches.includes(branch) && <option value={branch}>{branch}</option>}
+                  {branches.map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </label>
+            </div>
+            {shown.length === 0 ? (
+              <EmptyState
+                title="No matching deployments"
+                action={<button type="button" className="btn" onClick={() => { setGroup("all"); setTrigger(""); setBranch(""); }}>Clear filters</button>}
+              />
+            ) : (
+              <ul className="rows">
+                {shown.map((d) => (
+                  <DeploymentRow
+                    key={d.id}
+                    d={d}
+                    isProduction={d.id === productionId}
+                    action={<PromoteButton deployment={d} isProduction={d.id === productionId} onDone={() => {
+                      setPromoted(`Production now serves deployment ${d.id.slice(0, 8)}.`);
+                      void reload();
+                    }} className="btn btn-sm" />}
+                  />
+                ))}
+              </ul>
+            )}
+            {items.length >= DEPLOYMENT_LIMIT && (
+              <p className="muted small project-limit">Showing the {DEPLOYMENT_LIMIT} most recent deployments. Older ones are not listed, and filters only search these.</p>
+            )}
+          </>
         )}
       </section>
-
-      <section className="section">
-        <h2>Build settings</h2>
-        <dl className="settings">
-          <div><dt>Install command</dt><dd className="mono">{p.installCommand ?? <span className="muted">Auto-detected</span>}</dd></div>
-          <div><dt>Build command</dt><dd className="mono">{p.buildCommand ?? <span className="muted">Auto-detected</span>}</dd></div>
-          <div><dt>Output directory</dt><dd className="mono">{p.outputDir}</dd></div>
-          <div><dt>Created</dt><dd>{timeAgo(p.createdAt)}</dd></div>
-        </dl>
-      </section>
     </>
-  );
-}
-
-function Breadcrumb({ name }: { name?: string }) {
-  return (
-    <nav className="crumbs" aria-label="Breadcrumb">
-      <Link href="/">Projects</Link>
-      {name && <><span aria-hidden>/</span><span>{name}</span></>}
-    </nav>
-  );
-}
-
-function DeployButton({ project, onDeployed }: { project: Project; onDeployed: () => void }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [branch, setBranch] = useState(project.defaultBranch);
-  const [commitSha, setSha] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const shaError = commitSha && !/^[0-9a-f]{40}$/.test(commitSha) ? "Full 40-character lowercase SHA" : null;
-
-  async function deploy(e?: FormEvent) {
-    e?.preventDefault();
-    if (shaError) return;
-    setPending(true);
-    setError(null);
-    const { data, error } = await api.POST("/projects/{projectId}/deployments", {
-      params: { path: { projectId: project.id } },
-      body: { ...(branch.trim() && { branch: branch.trim() }), ...(commitSha && { commitSha }) },
-    });
-    setPending(false);
-    if (error || !data) return setError(errorMessage(error));
-    setOpen(false);
-    onDeployed();
-    router.push(`/deployments/${data.id}`);
-  }
-
-  return (
-    <div className="split">
-      <button className="btn btn-primary split-main" onClick={() => void deploy()} disabled={pending || !project.repoUrl} title={project.repoUrl ? `Deploy ${project.defaultBranch}` : "Connect a repository first"}>
-        {pending && !open ? "Queuing…" : `Deploy ${project.defaultBranch}`}
-      </button>
-      <button className="btn btn-primary split-more" onClick={() => setOpen(true)} disabled={!project.repoUrl} aria-label="Deploy options">▾</button>
-      {error && !open && <p className="field-error split-error" role="alert">{error}</p>}
-      <Modal open={open} onClose={() => setOpen(false)} title="Deploy" description="Build a specific branch or commit.">
-        <form className="form" onSubmit={(e) => void deploy(e)}>
-          <label className="field">
-            <span>Branch</span>
-            <input value={branch} onChange={(e) => setBranch(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>Commit SHA <span className="muted">(optional)</span></span>
-            <input className="mono" placeholder="Latest commit on the branch" value={commitSha} onChange={(e) => setSha(e.target.value.trim())} aria-invalid={!!shaError} />
-            {shaError && <small className="field-error">{shaError}</small>}
-          </label>
-          {error && <p className="field-error" role="alert">{error}</p>}
-          <div className="form-actions">
-            <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={pending || !!shaError}>{pending ? "Queuing…" : "Deploy"}</button>
-          </div>
-        </form>
-      </Modal>
-    </div>
   );
 }

@@ -1,0 +1,76 @@
+/* Deployment page and log viewer. Variables and shared classes are in globals.css, which comes later:
+   overriding one of its classes needs a more specific selector. */
+.dep-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.badge.dep-badge-production { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); letter-spacing: 0; }
+.h-with-badge.dep-title { flex-wrap: wrap; }
+.dep-details { margin: 0; display: grid; gap: 12px; }
+.dep-details div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+.dep-details dt { color: var(--muted); }
+.dep-details dd { margin: 0; overflow-wrap: anywhere; }
+.step.dep-step-canceled { color: var(--muted); }
+.step.dep-step-canceled .step-marker { background: var(--canceled); border-color: var(--canceled); }
+.dep-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.log-panel {
+  min-width: 0;
+  --log-0: #57606a; --log-1: #b91c1c; --log-2: #15803d; --log-3: #92600a;
+  --log-4: #1d4ed8; --log-5: #a21caf; --log-6: #0e7490; --log-7: #57606a;
+}
+@media (prefers-color-scheme: dark) {
+  .log-panel {
+    --log-0: #8b949e; --log-1: #f87171; --log-2: #4ade80; --log-3: #facc15;
+    --log-4: #7aa2ff; --log-5: #e879f9; --log-6: #22d3ee; --log-7: #d4d4d0;
+  }
+}
+.log-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 12px; }
+.log-head h2 { margin: 0; }
+.log-state { display: inline-flex; align-items: center; gap: 6px; }
+.log-export { margin-left: auto; display: inline-flex; gap: 4px; }
+.log-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.log-filter { width: 240px; max-width: 100%; height: 32px; }
+.log-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
+.log-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+
+/* Empty live regions stay in the page but take no gap. */
+.dep-actions > [role="status"]:empty, .log-tools > [role="status"]:empty { position: absolute; }
+
+.log-frame { position: relative; }
+.log-scroll {
+  height: min(60vh, 640px); min-height: 220px; overflow: auto; overscroll-behavior-x: contain;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2);
+  font-family: var(--mono); font-size: 12.5px; line-height: 20px; tab-size: 4;
+  --log-gutter: 7ch;
+}
+.log-scroll:focus-visible { outline-offset: -3px; }
+.log-times { --log-gutter: 16ch; }
+.log-content { width: max-content; min-width: 100%; padding: 8px 0; }
+.log-wrap .log-content { width: auto; }
+.log-chunk { content-visibility: auto; }
+.log-line { position: relative; min-height: 20px; padding: 0 12px 0 calc(var(--log-gutter) + 1ch); white-space: pre; }
+.log-wrap .log-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-line:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.log-line::before { content: attr(data-n); content: attr(data-n) / ""; position: absolute; left: 0; width: 6ch; text-align: right; color: var(--muted); }
+.log-times .log-line::after { content: attr(data-t); content: attr(data-t) / ""; position: absolute; left: 7ch; top: 0; color: var(--muted); }
+.log-tag { user-select: none; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+.log-stderr { box-shadow: inset 2px 0 var(--building); }
+.log-stderr .log-tag { color: var(--log-3); }
+.log-system { box-shadow: inset 2px 0 var(--accent); font-weight: 600; }
+.log-system .log-tag { color: var(--accent); }
+.log-line mark { background: color-mix(in srgb, var(--building) 40%, transparent); color: inherit; border-radius: 2px; }
+.log-none { padding: 8px 16px; font-family: var(--font); }
+.log-jump { position: absolute; right: 20px; bottom: 16px; box-shadow: var(--shadow-lg); }
+.log-bold { font-weight: 700; }
+.log-dim { opacity: 0.7; }
+.log-c0, .log-c8 { color: var(--log-0); }
+.log-c1, .log-c9 { color: var(--log-1); }
+.log-c2, .log-c10 { color: var(--log-2); }
+.log-c3, .log-c11 { color: var(--log-3); }
+.log-c4, .log-c12 { color: var(--log-4); }
+.log-c5, .log-c13 { color: var(--log-5); }
+.log-c6, .log-c14 { color: var(--log-6); }
+.log-c7, .log-c15 { color: var(--log-7); }
+@media (max-width: 640px) {
+  .panel.log-panel { padding: 16px 12px; }
+  .log-filter { width: 100%; }
+  .log-times { --log-gutter: 15ch; }
+}

@@ -1,0 +1,37 @@
+/* Project overview and URLs. Variables and shared classes are in globals.css. */
+.project-production h2 { margin-bottom: 8px; }
+.project-url-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.project-url { min-width: 0; overflow-wrap: anywhere; }
+.project-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 16px 0; }
+.project-facts div { min-width: 0; }
+.project-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.project-production-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.project-done:not(:empty) { margin: 10px 0; color: var(--ready); }
+
+.project-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+.project-segments { display: flex; flex-wrap: wrap; gap: 4px; margin-right: auto; }
+.btn.project-segment-on { background: var(--surface-2); }
+.project-filter { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.project-filter select { width: auto; max-width: 200px; height: 30px; padding: 0 8px; }
+.project-limit { margin-top: 10px; }
+
+.project-row { display: flex; align-items: center; }
+.project-row > .row { flex: 1; min-width: 0; }
+.project-row .row-main { overflow-wrap: anywhere; }
+.project-row .row-meta { flex-wrap: wrap; }
+.project-row-action { flex: none; width: 92px; display: flex; justify-content: center; }
+.project-prod-badge { margin-left: 8px; color: var(--accent); }
+@media (max-width: 640px) {
+  .project-row { flex-direction: column; align-items: stretch; }
+  .project-row-action { width: auto; justify-content: flex-end; padding: 0 16px 10px; }
+  .project-row-action:empty { display: none; }
+}
+
+.project-url-group + .project-url-group { margin-top: 32px; }
+.project-url-group h2 { margin-bottom: 4px; }
+.project-url-group > p { margin-bottom: 10px; }
+.project-alias { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.project-alias-main { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.project-show-all { margin-top: 10px; }
+
+.split-error.project-deploy-error { left: 0; white-space: normal; }

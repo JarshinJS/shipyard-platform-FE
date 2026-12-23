@@ -1,3 +1,9 @@
+@import "./styles/new-project.css";
+@import "./styles/project.css";
+@import "./styles/settings.css";
+@import "./styles/deployment.css";
+@import "./styles/system.css";
+
 /* Shipyard dashboard. Light and dark follow the system setting. */
 :root {
   --bg: #fafaf9;
@@ -72,7 +78,7 @@ p { margin: 0; }
 .small { font-size: 12.5px; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link:hover { color: var(--accent); text-decoration: underline; }
-.text-failed { color: var(--failed); }
+.text-failed, .btn.text-failed { color: var(--failed); }
 .stack { display: grid; gap: 10px; }
 .stack-center { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .center-screen { min-height: 70vh; display: grid; place-items: center; }
@@ -268,6 +274,24 @@ input[aria-invalid="true"] { border-color: var(--failed); }
 .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--border-strong); border-top-color: var(--accent); animation: spin 0.7s linear infinite; display: inline-block; }
 .spinner-sm { width: 14px; height: 14px; border-width: 2px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Shared by several screens */
+.btn-danger { background: var(--failed); border-color: var(--failed); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--failed) 85%, #000); }
+.confirm-actions { margin-top: 20px; }
+textarea, select {
+  padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font: inherit; width: 100%;
+}
+select { height: 38px; }
+textarea { resize: vertical; }
+textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus); }
+input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; padding: 0; accent-color: var(--accent); }
+.banner-warn { color: var(--text); background: color-mix(in srgb, var(--building) 10%, transparent); border: 1px solid color-mix(in srgb, var(--building) 35%, transparent); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 24px; overflow-x: auto; }
+.tab { padding: 8px 12px; color: var(--muted); white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--text); }
+.tab-active { color: var(--text); font-weight: 500; border-bottom-color: var(--accent); }
 
 /* Login */
 .login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(1200px 600px at 50% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent), var(--bg); }

@@ -4,15 +4,17 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/components/auth";
+import { safeNext } from "../../login/safe-next";
 
 // supabase-js exchanges the ?code= on load (PKCE). We only wait for the session.
 export function Callback() {
   const { session, ready } = useAuth();
   const params = useSearchParams();
   const router = useRouter();
-  const next = params.get("next");
-  const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  const oauthError = params.get("error_description");
+  const target = safeNext(params.get("next"));
+  // supabase-js finishes the code exchange before `ready`, so no session then means it failed.
+  const failure =
+    params.get("error_description") ?? (ready && !session ? "Sign-in did not finish. Please try again." : null);
 
   useEffect(() => {
     if (ready && session) router.replace(target);
@@ -20,10 +22,10 @@ export function Callback() {
 
   return (
     <div className="center-screen stack-center">
-      {oauthError ? (
+      {failure ? (
         <>
-          <p className="field-error">{oauthError}</p>
-          <Link href="/login" className="btn btn-ghost">Back to sign in</Link>
+          <p className="field-error" role="alert">{failure}</p>
+          <Link href={`/login?next=${encodeURIComponent(target)}`} className="btn btn-ghost">Back to sign in</Link>
         </>
       ) : (
         <>
