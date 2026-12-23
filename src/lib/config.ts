@@ -13,3 +13,9 @@ export function getConfig() {
     supabaseAnonKey: required("NEXT_PUBLIC_SUPABASE_ANON_KEY", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
   } as const;
 }
+
+/** Where to install the GitHub App, or null when the optional slug is not set. */
+export function githubAppInstallUrl(): string | null {
+  const slug = process.env.NEXT_PUBLIC_GITHUB_APP_SLUG;
+  return slug ? `https://github.com/apps/${encodeURIComponent(slug)}/installations/new` : null;
+}
