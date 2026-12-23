@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { api } from "@/lib/api/client";
 import { usePoll } from "@/lib/use-poll";
 import { signOut, useAuth } from "./auth";
+import { WorkerStatusProvider } from "./worker-status";
 
 function ApiHealth() {
   const { data, error } = usePoll(
@@ -38,6 +39,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const name = me?.githubLogin ?? meta?.user_name ?? session?.user.email ?? "Account";
 
   return (
+    <WorkerStatusProvider>
     <div className="shell">
       <header className="topbar">
         <Link href="/" className="brand">
@@ -78,5 +80,6 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="page">{children}</main>
     </div>
+    </WorkerStatusProvider>
   );
 }

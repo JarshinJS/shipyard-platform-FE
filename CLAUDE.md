@@ -9,7 +9,7 @@ Dashboard for Shipyard, a mini-Vercel. The backend lives in `../shipyard-platfor
 - Next.js (App Router, Cache Components on) + React 19 + TypeScript strict, pnpm
 - Auth: Supabase GitHub OAuth in the browser (`@supabase/supabase-js`, PKCE)
 - API: typed client from the backend OpenAPI spec (`openapi-typescript` + `openapi-fetch`)
-- Styling: plain CSS in `src/app/globals.css` with CSS variables, light and dark
+- Styling: plain CSS with CSS variables, light and dark. Variables and shared classes in `src/app/globals.css`, screen-specific classes in `src/app/styles/*.css`
 
 ## Commands
 
