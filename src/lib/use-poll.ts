@@ -27,25 +27,32 @@ export function usePoll<T>(
     pollRef.current = shouldPoll;
   });
 
+  const latest = useRef(0);
+  const runRef = useRef<(() => Promise<T | undefined>) | null>(null);
+
+  /** Null when a newer request started meanwhile: its answer wins. */
   const attempt = useCallback(async () => {
+    const id = ++latest.current;
     try {
       const data = await loadRef.current();
+      if (id !== latest.current) return null;
       setState({ data, error: undefined, loading: false });
       return { data };
     } catch (error) {
+      if (id !== latest.current) return null;
       setState((s) => ({ ...s, error, loading: false }));
       return { error };
     }
   }, []);
-  const reload = useCallback(async () => (await attempt()).data, [attempt]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     let failures = 0;
-    const tick = async () => {
+    const run = async () => {
+      clearTimeout(timer);
       const result = await attempt();
-      if (stopped) return;
+      if (!result) return undefined;
       let delay: number | null = null;
       if ("error" in result) {
         if (isTemporary(result.error)) delay = Math.min(2000 * 2 ** failures++, 30_000);
@@ -53,21 +60,27 @@ export function usePoll<T>(
         failures = 0;
         if (pollRef.current(result.data as T)) delay = intervalMs;
       }
-      if (delay !== null) timer = setTimeout(resume, delay);
+      if (delay !== null && !stopped) timer = setTimeout(resume, delay);
+      return result.data;
     };
     const resume = () => {
       document.removeEventListener("visibilitychange", resume);
       if (stopped) return;
-      if (document.visibilityState === "visible") void tick();
+      if (document.visibilityState === "visible") void run();
       else document.addEventListener("visibilitychange", resume);
     };
-    void tick();
+    runRef.current = run;
+    void run();
     return () => {
       stopped = true;
+      runRef.current = null;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
     };
   }, [attempt, intervalMs]);
+
+  // Goes through the running loop, so polling also resumes after an error that had ended it.
+  const reload = useCallback(async () => (runRef.current ? runRef.current() : (await attempt())?.data), [attempt]);
 
   return { ...state, reload };
 }

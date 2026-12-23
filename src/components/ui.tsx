@@ -55,6 +55,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Cancel",
   danger = false,
   onConfirm,
 }: {
@@ -63,6 +64,7 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel: string;
+  cancelLabel?: string;
   danger?: boolean;
   /** Resolves to an error message, or null on success. The dialog then closes. */
   onConfirm: () => Promise<string | null>;
@@ -85,7 +87,7 @@ export function ConfirmDialog({
     <Modal open={open} onClose={close} title={title} description={description}>
       {error && <p className="field-error" role="alert">{error}</p>}
       <div className="form-actions confirm-actions">
-        <button type="button" className="btn btn-ghost" onClick={close}>Cancel</button>
+        <button type="button" className="btn btn-ghost" onClick={close}>{cancelLabel}</button>
         <button type="button" className={`btn ${danger ? "btn-danger" : "btn-primary"}`} onClick={() => void confirm()} disabled={pending}>
           {pending ? "Working…" : confirmLabel}
         </button>

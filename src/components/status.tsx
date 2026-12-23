@@ -57,9 +57,13 @@ export function StatusPipeline({ deployment }: { deployment: Deployment }) {
           state = step === stoppedAt ? "stopped" : "done";
         }
         return (
-          <li key={step} className={`step step-${state}`} aria-current={state === "active" ? "step" : undefined}>
-            <span className="step-marker">{state === "done" ? "✓" : state === "stopped" ? "✕" : i + 1}</span>
-            <span className="step-label">{labels[step]}</span>
+          <li key={step} className={`step step-${state} ${state === "stopped" && status === "canceled" ? "dep-step-canceled" : ""}`} aria-current={state === "active" ? "step" : undefined}>
+            <span className="step-marker" aria-hidden>{state === "done" ? "✓" : state === "stopped" ? "✕" : i + 1}</span>
+            <span className="step-label">
+              {labels[step]}
+              {state === "stopped" && <span className="dep-sr">, {status === "canceled" ? "canceled here" : "failed here"}</span>}
+              {state === "done" && <span className="dep-sr">, done</span>}
+            </span>
           </li>
         );
       })}
