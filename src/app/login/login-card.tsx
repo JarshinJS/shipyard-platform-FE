@@ -4,11 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth";
 import { getSupabase } from "@/lib/supabase";
-
-/** Only same-site paths, so ?next= cannot send people to another origin. */
-function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
-}
+import { safeNext } from "./safe-next";
 
 export function LoginCard() {
   const { session, ready } = useAuth();
@@ -21,13 +17,24 @@ export function LoginCard() {
     if (ready && session) router.replace(next);
   }, [ready, session, router, next]);
 
+  // Coming back from GitHub with the Back button restores this page as it was left.
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => {
+      if (e.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
   async function signIn() {
     setPending(true);
     setError(null);
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
-    const { error } = await getSupabase().auth.signInWithOAuth({ provider: "github", options: { redirectTo } });
-    if (error) {
-      setError(error.message);
+    try {
+      const { error } = await getSupabase().auth.signInWithOAuth({ provider: "github", options: { redirectTo } });
+      if (error) throw error;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not start the GitHub sign-in.");
       setPending(false);
     }
   }

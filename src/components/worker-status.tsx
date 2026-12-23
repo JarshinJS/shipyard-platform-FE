@@ -7,10 +7,11 @@ import { usePoll } from "@/lib/use-poll";
 
 /** Undefined until the first answer. */
 const WorkerStatusContext = createContext<WorkerStatus | undefined>(undefined);
+const WorkerRefreshContext = createContext<() => Promise<unknown>>(async () => undefined);
 
 /** Polls once for the whole app, however many screens show it. */
 export function WorkerStatusProvider({ children }: { children: ReactNode }) {
-  const { data } = usePoll(
+  const { data, reload } = usePoll(
     async () => {
       const { data, error } = await api.GET("/workers/status");
       if (error) throw error;
@@ -18,10 +19,16 @@ export function WorkerStatusProvider({ children }: { children: ReactNode }) {
     },
     { intervalMs: 20_000, shouldPoll: () => true },
   );
-  return <WorkerStatusContext value={data}>{children}</WorkerStatusContext>;
+  return (
+    <WorkerRefreshContext value={reload}>
+      <WorkerStatusContext value={data}>{children}</WorkerStatusContext>
+    </WorkerRefreshContext>
+  );
 }
 
 export const useWorkerStatus = () => useContext(WorkerStatusContext);
+/** Asks again now instead of waiting for the next poll. */
+export const useWorkerRefresh = () => useContext(WorkerRefreshContext);
 
 /** Explains why builds wait. Renders nothing while a worker is online or the status is unknown. */
 export function WorkerOfflineNotice() {

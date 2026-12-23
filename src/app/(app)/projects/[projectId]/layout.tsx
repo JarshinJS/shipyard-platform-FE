@@ -13,7 +13,7 @@ import { usePoll } from "@/lib/use-poll";
 const tabs = [
   { path: "", label: "Overview" },
   { path: "/urls", label: "URLs" },
-  { path: "/env", label: "Environment variables" },
+  { path: "/env", label: "Variables" },
   { path: "/settings", label: "Settings" },
 ];
 

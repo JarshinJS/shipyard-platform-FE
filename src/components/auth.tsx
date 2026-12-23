@@ -21,7 +21,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queueMicrotask(() => setSetupError(e instanceof Error ? e.message : String(e)));
       return;
     }
-    void supabase.auth.getSession().then(({ data }) => setState({ session: data.session, ready: true }));
+    void supabase.auth.getSession().then(
+      ({ data }) => setState({ session: data.session, ready: true }),
+      () => setState({ session: null, ready: true }),
+    );
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setState({ session, ready: true }));
     return () => data.subscription.unsubscribe();
   }, []);
@@ -47,7 +50,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (ready && !session) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    // Keeps the query too, e.g. what GitHub appends when it sends someone back.
+    if (ready && !session) router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [ready, session, router, pathname]);
 
   if (!ready || !session) {
@@ -61,5 +65,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 export async function signOut() {
-  await getSupabase().auth.signOut();
+  const { auth } = getSupabase();
+  const { error } = await auth.signOut();
+  // Revoking on the server failed (offline, say): still forget the session on this device.
+  if (error) await auth.signOut({ scope: "local" });
 }

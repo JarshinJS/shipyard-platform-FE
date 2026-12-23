@@ -60,15 +60,16 @@ export default function ProjectsPage() {
                     <strong>{p.name}</strong>
                   </div>
                   <div className="muted small mono truncate">{repoLabel(p.repoUrl) ?? "No repository"}</div>
-                  <div className="card-foot muted small">
-                    <span>⎇ {p.defaultBranch}</span>
+                  <div className="card-foot sys-card-foot muted small">
+                    <span className="truncate">⎇ {p.defaultBranch}</span>
+                    <span>{p.githubRepoId === null ? "Manual" : "Deploys on push"}</span>
                     <span>Updated {timeAgo(p.updatedAt)}</span>
                   </div>
                 </Link>
               </li>
             ))}
-            {projects.length === 0 && <p className="muted">No projects match “{query}”.</p>}
           </ul>
+          {projects.length === 0 && <p className="muted" role="status">No projects match “{query}”.</p>}
         </>
       ) : null}
     </>
